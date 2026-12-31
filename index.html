@@ -1,0 +1,120 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Para Mi Princesita</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&family=Nunito:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{--o:#ff7a18;--g:#ffd27a;--n:#140f2e;--c:#fff6ea}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#4a2352,var(--n) 60%) fixed;color:var(--c);font:17px/1.6 Nunito,sans-serif;min-height:100vh}
+canvas{position:fixed;inset:0;pointer-events:none}
+main{position:relative;max-width:640px;margin:auto;padding:32px 18px 80px;text-align:center}
+h1,h2,h3{font-family:Fraunces,serif;line-height:1.15;overflow-wrap:anywhere}h1{font-size:clamp(2.4rem,11vw,4rem)}
+button,.b{background:var(--o);color:#1d0d02;border:0;border-radius:99px;padding:13px 26px;font:800 1rem Nunito,sans-serif;cursor:pointer;margin:6px;box-shadow:0 6px 24px #ff7a1855;transition:transform .2s}
+button:active{transform:scale(.94)}.s{background:#ffffff1c;color:var(--c);box-shadow:none;padding:7px 14px}
+img{width:100%;border-radius:18px;display:block}audio,iframe{width:100%;border:0;margin:10px 0}iframe{aspect-ratio:16/9}
+.in{animation:in .7s cubic-bezier(.2,.8,.2,1) both}@keyframes in{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.foto{background:var(--c);color:#2a1530;padding:12px;border-radius:22px;margin:30px 0;transform:rotate(-1.5deg)}.foto:nth-of-type(even){transform:rotate(1.5deg)}
+.papel{background:var(--c);color:#2a1530;border-radius:8px;padding:24px;text-align:left;white-space:pre-wrap;margin:14px 0}
+.card{background:#ffffff12;border:1px solid #ffd27a44;border-radius:20px;padding:16px;margin:14px 0}
+summary{cursor:pointer;font:600 1.2rem Fraunces,serif;padding:14px;background:var(--o);color:#1d0d02;border-radius:14px;margin-top:12px}
+input,textarea,select{width:100%;padding:11px;border-radius:12px;border:1px solid #ffffff33;background:#0005;color:var(--c);font:inherit;margin:5px 0}textarea{min-height:110px}option{color:#000}
+.n{font:600 2rem Fraunces,serif;color:var(--g);display:inline-block;min-width:74px}.luz{font-size:2rem;animation:l 2s ease-in-out infinite alternate}@keyframes l{to{transform:translateY(-12px) rotate(12deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}canvas{display:none}}
+</style></head><body><canvas id="fx"></canvas><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_SB='https://olxnloflydgyejcdchxe.supabase.co';
+const CLAVE='sb_publishable_2ZX35Prx5KhdSjaelZAVPA_Yt9UU31d';
+const app=document.getElementById('app'),$=s=>app.querySelector(s);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let sb,D,id,song,carpeta;
+const YO=new URLSearchParams(location.search).get('yo');
+// [clave, nombre, campos]
+const S=[
+['momentos','Nuestros momentos',{foto:'img',titulo:'t',pie:'a'}],
+['somos','Así somos',{pregunta:'t',quien:'q',pie:'t'}],
+['razones','Cosas que amo de ti',{razon:'t',pie:'t'}],
+['cartas','Cartas para ti',{titulo:'t',carta:'a'}],
+['audios','Mensajes de mi voz',{titulo:'t',audio:'aud',pie:'t'}],
+['cancion','Nuestra canción',{titulo:'t',audio:'aud',youtube:'t',pie:'t'}],
+['cupones','Vales para canjear',{vale:'t',pie:'t'}],
+['deseos','Nuestros deseos para 2027',{deseo:'t',pie:'t'}],
+['final','Feliz Año Nuevo',{titulo:'t',foto:'img',mensaje:'a'}]];
+const L={foto:'Foto',titulo:'Título',pie:'Pie de texto (opcional)',pregunta:'¿Quién es más…?',quien:'Respuesta',razon:'Razón',carta:'Carta',audio:'Archivo de audio',youtube:'Enlace de YouTube (si no subes audio)',vale:'Vale por…',deseo:'Deseo',mensaje:'Mensaje'};
+function base(){return{nombre:'Mi Princesita',titulo:'Nuestro año, nuestro siempre',portada:'',pie:'',off:{},momentos:[],
+somos:['¿Quién es más cariñoso?','¿Quién es más dormilón?','¿Quién se enfada antes?','¿Quién dijo primero «te quiero»?','¿Quién come más?'].map(pregunta=>({pregunta,quien:''})),
+razones:[],cartas:[],audios:[],cancion:[],cupones:[],deseos:[],final:[]}}
+
+// ---------- vista de Lucía ----------
+function campo(k,v){if(!v)return'';
+ if(k=='foto')return`<img src="${esc(v)}" alt="">`;
+ if(k=='audio')return`<audio controls src="${esc(v)}"></audio>`;
+ if(k=='youtube'){const m=v.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);return m?`<iframe allow="autoplay; encrypted-media" allowfullscreen src="https://www.youtube.com/embed/${m[1]}"></iframe>`:''}
+ if(k=='carta'||k=='mensaje')return`<div class="papel">${esc(v)}</div>`;
+ if(k=='titulo'||k=='pregunta'||k=='vale')return`<h3>${esc(v)}</h3>`;
+ if(k=='quien')return`<button class="s rev" data-q="${esc(v)}">Toca para descubrirlo</button>`;
+ return`<p>${esc(v)}</p>`}
+// una pregunta sin respuesta no se muestra
+const llenos=([k,,f])=>(D[k]||[]).filter(x=>k=='somos'?x.pregunta&&x.quien:Object.keys(f).some(c=>x[c]));
+function portada(){
+ app.innerHTML=`<div class="in"><div class="luz">🎆</div><h1>${esc(D.titulo)}</h1><h2>${esc(D.nombre)}</h2>${campo('foto',D.portada)}${campo('pie',D.pie)}<button id="go">Abrir mi regalo</button></div>`;
+ $('#go').onclick=()=>{const c=D.off.cancion?null:(D.cancion||[]).find(x=>x.audio);if(c){song=new Audio(c.audio);song.loop=true;song.play().catch(()=>{})}ver(0)}}
+function ver(i){
+ const P=S.filter(s=>!D.off[s[0]]&&llenos(s).length);if(!D.off.contador)P.unshift(['contador','Desde que somos dos']);
+ const s=P[i];if(!s)return portada();const[k,n,f]=s;
+ let h=`<h1>${n}</h1>`;
+ if(k=='contador')h+='<div id="t" class="card"></div><p>Desde el 14 de diciembre de 2023</p>';
+ else h+=llenos(s).map((x,j)=>{const c=Object.keys(f).map(c=>campo(c,x[c])).join('');
+  return k=='cartas'?`<details><summary>💌 ${esc(x.titulo||'Ábreme')}</summary>${campo('carta',x.carta)}</details>`:`<div class="${k=='momentos'?'foto':'card'} in" style="animation-delay:${Math.min(j,8)*.15}s">${c}</div>`}).join('');
+ app.innerHTML=`<div class="in"><small>${i+1} de ${P.length}</small>${h}${i?'<button class="s" id="a">Atrás</button>':''}<button id="s">${i<P.length-1?'Siguiente':'Volver al principio'}</button></div>`;
+ scrollTo(0,0);boom();
+ app.querySelectorAll('.rev').forEach(b=>b.onclick=()=>{b.textContent=b.dataset.q+' 🧡';b.classList.remove('s');boom()});
+ app.querySelectorAll('audio').forEach(a=>a.onplay=()=>{song&&song.pause();app.querySelectorAll('audio').forEach(o=>o!=a&&o.pause())});
+ const y=$('iframe');if(y&&song)song.pause();else if(k!='cancion'&&song)song.play().catch(()=>{});
+ if($('#a'))$('#a').onclick=()=>ver(i-1);
+ $('#s').onclick=()=>{if(i<P.length-1)ver(i+1);else{song&&song.pause();portada()}};
+ clearInterval(window.iv);if(k=='contador'){const t=()=>{let z=Math.floor((Date.now()-new Date(2023,11,14))/1000);
+  $('#t').innerHTML=[['días',86400],['horas',3600],['min',60],['seg',1]].map(([n,u])=>{const v=Math.floor(z/u);z%=u;return`<span><span class="n">${v}</span> ${n} </span>`}).join('')};t();window.iv=setInterval(t,1000)}}
+
+// ---------- modo creador ----------
+async function abrirEditor(){const{data,error}=await sb.rpc('cargar_mio',{p_yo:YO});
+ if(error){app.innerHTML=`<h1>No se pudo abrir el editor</h1><p>Ejecuta setup.sql y usa tu enlace privado completo.</p><p>${esc(error.message)}</p>`;return}
+ carpeta=data.carpeta;id=data.id||crypto.randomUUID();D={...base(),...data.data};editor()}
+function input(path,t,v){const a=`data-p="${path}"`;
+ if(t=='a')return`<textarea ${a}>${esc(v)}</textarea>`;
+ if(t=='q')return`<select ${a}>${['','Oliver','Lucía','Los dos'].map(o=>`<option ${o==v?'selected':''} value="${o}">${o||'Elige…'}</option>`).join('')}</select>`;
+ if(t=='img'||t=='aud')return`${v?(t=='img'?campo('foto',v):campo('audio',v))+`<button class="s" data-x="${path}">Quitar archivo</button>`:''}<input type="file" accept="${t=='img'?'image':'audio'}/*" data-f="${path}">`;
+ return`<input ${a} value="${esc(v)}">`}
+const put=(p,v)=>{const a=p.split('.'),k=a.pop();a.reduce((o,i)=>o[i],D)[k]=v};
+function editor(){
+ const abiertos=[...app.querySelectorAll('details')].map(d=>d.open),y=scrollY;
+ app.innerHTML=`<h1>Crea su regalo</h1><div class="card">Cómo llamarla<select data-p="nombre">${['Mi Princesita','Lucía'].map(o=>`<option ${o==D.nombre?'selected':''}>${o}</option>`).join('')}</select>Título${input('titulo','t',D.titulo)}Foto de portada${input('portada','img',D.portada)}Pie de texto${input('pie','t',D.pie)}<label><input type="checkbox" style="width:auto" data-s="contador" ${D.off.contador?'':'checked'}> Mostrar contador juntos</label></div>`+
+ S.map(([k,n,f])=>`<details><summary>${n}</summary><label><input type="checkbox" style="width:auto" data-s="${k}" ${D.off[k]?'':'checked'}> Mostrar esta sección</label>${D[k].map((x,i)=>`<div class="card">${Object.entries(f).map(([c,t])=>L[c]+input(`${k}.${i}.${c}`,t,x[c])).join('')}<button class="s" data-m="${k}.${i}">Subir</button><button class="s" data-d="${k}.${i}">Eliminar</button></div>`).join('')}<button data-add="${k}">Añadir</button></details>`).join('')+
+ '<button id="v">Vista previa</button><button id="g">Guardar y crear enlace</button><p id="m"></p>';
+ app.querySelectorAll('details').forEach((d,i)=>d.open=abiertos[i]);scrollTo(0,y);
+ $('#v').onclick=()=>{portada();const b=document.createElement('button');b.className='s';b.textContent='Seguir editando';b.style.cssText='position:fixed;top:8px;right:8px;z-index:9;background:#000b';document.body.append(b);b.onclick=()=>{b.remove();song&&song.pause();clearInterval(window.iv);app.innerHTML='';editor()}};
+ $('#g').onclick=async()=>{const{error}=await sb.rpc('guardar_regalo',{p_yo:YO,p_id:id,p_data:D});
+  if(error){$('#m').textContent='No se guardó: '+error.message;return}
+  const u=location.origin+location.pathname+'?r='+id;$('#m').innerHTML=`Guardado. Envíale este enlace:<br><a style="color:var(--g);word-break:break-all" href="${u}">${u}</a><br><button id="cp">Copiar enlace</button>`;
+  $('#cp').onclick=e=>navigator.clipboard.writeText(u).then(()=>e.target.textContent='Enlace copiado')}}
+app.addEventListener('input',e=>{const t=e.target;if(t.dataset.p)put(t.dataset.p,t.value);if(t.dataset.s)D.off[t.dataset.s]=!t.checked});
+app.addEventListener('click',e=>{const{add,d,m,x}=e.target.dataset;
+ if(add)D[add].push({});else if(x)put(x,'');else if(d||m){const[k,i]=(d||m).split('.');
+  if(d){if(!confirm('¿Eliminar?'))return;D[k].splice(+i,1)}else if(+i)D[k].splice(i-1,0,D[k].splice(+i,1)[0])}else return;editor()});
+async function reducir(file){try{const b=await createImageBitmap(file),r=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*r;c.height=b.height*r;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(o=>c.toBlob(o,'image/jpeg',.85))}catch{return file}}
+app.addEventListener('change',async e=>{const t=e.target,f=t.files&&t.files[0];if(!t.dataset.f||!f)return;
+ $('#m').textContent='Subiendo… espera antes de guardar';$('#g').disabled=true;
+ const img=f.type.startsWith('image'),body=img?await reducir(f):f,name=carpeta+'/'+crypto.randomUUID()+'.'+(body!==f?'jpg':f.name.split('.').pop());
+ const{error}=await sb.storage.from('regalo-ny').upload(name,body,{contentType:body.type});
+ if(error){$('#m').textContent='No se subió: '+error.message;$('#g').disabled=false;return}
+ put(t.dataset.f,sb.storage.from('regalo-ny').getPublicUrl(name).data.publicUrl);editor()});
+
+// ---------- fuegos artificiales ----------
+const cv=document.getElementById('fx'),x=cv.getContext('2d');let ps=[];
+function boom(){const X=innerWidth*(.15+Math.random()*.7),Y=innerHeight*(.1+Math.random()*.4),c=['#ff7a18','#ffd27a','#fff','#ff5e8a'][Math.random()*4|0];for(let i=0;i<60;i++){const a=Math.random()*7,v=1+Math.random()*3;ps.push({x:X,y:Y,u:Math.cos(a)*v,w:Math.sin(a)*v,l:1,c})}}
+(function loop(){if(cv.width!=innerWidth||cv.height!=innerHeight){cv.width=innerWidth;cv.height=innerHeight}x.clearRect(0,0,cv.width,cv.height);ps=ps.filter(p=>(p.l-=.012)>0);for(const p of ps){p.x+=p.u;p.y+=p.w+=.025;x.globalAlpha=p.l;x.fillStyle=p.c;x.fillRect(p.x,p.y,3,3)}requestAnimationFrame(loop)})();
+setInterval(boom,2600);
+
+(async()=>{if(CLAVE.startsWith('PEGA')){app.innerHTML='<h1>Falta un paso</h1><p>Pega tu anon key de Supabase en la línea CLAVE de index.html.</p>';return}
+ sb=supabase.createClient(URL_SB,CLAVE);const r=new URLSearchParams(location.search).get('r');
+ if(!r){if(YO)return abrirEditor();app.innerHTML='<h1>Falta el enlace</h1><p>Abre el enlace completo que te han enviado.</p>';return}const{data}=await sb.rpc('ver_regalo',{p_id:r});
+ if(!data){app.innerHTML='<h1>No encuentro el regalo</h1><p>Revisa que el enlace esté completo.</p>';return}
+ D={...base(),...data};portada()})();
+</script></body></html>
